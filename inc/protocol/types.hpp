@@ -25,6 +25,7 @@ namespace protocol {
 		SIGNAL_STOPPED     = 0x32,
 		SIGNAL_ANCHOR      = 0x33, // PC → remote: playback entered a section; payload = null-terminated ASCII label ("Sloka 2")
 		SIGNAL_INFO        = 0x34, // PC/Base → remote (v2): payload [flags u8], see SIGNAL_INFO_* in protocol/constants.hpp; ACKed state message
+		SIGNAL_STARTING    = 0x35, // PC → remote (v3): play accepted, organ warming up; payload = ASCII song code (no NUL needed); the base observes it in transit
 
 		SET_CURRENT        = 0x40,
 

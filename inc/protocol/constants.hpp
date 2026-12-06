@@ -6,8 +6,8 @@
 namespace protocol {
 
 	// Wire protocol version, reported by each node in INFO_RESP (info::Tag::PROTO_VER). v1 = no version field (implicit),
-	// v2 = session nonce in KEEPALIVE and the other additions listed in PROTOCOL.md "Protocol version".
-	static constexpr uint8_t PROTOCOL_VERSION = 2;
+	// v2 = session nonce in KEEPALIVE and the other additions listed in PROTOCOL.md "Protocol version", v3 = SIGNAL_STARTING.
+	static constexpr uint8_t PROTOCOL_VERSION = 3;
 
 	// Frame delimiters (unescaped)
 	static constexpr uint8_t FRAME_START = 0x01; // SOH

@@ -74,7 +74,7 @@ Escaping applies to Length through CRC. Worst case on the wire is `2 + 134 * 2 =
 - Supersede *(implemented on audit/step2-review, pending owner decision Q-D-9, Q-D-6, Q-D-7)*: a sender may drop an
   older un-ACKed frame when a newer one makes it meaningless; the dropped PacketId is simply never resent.
   - A newer `SET_CURRENT` supersedes older pending `SET_CURRENT` to the same node.
-  - Signal group 2 = `SIGNAL_PLAYING`, `SIGNAL_RECORDING`, `SIGNAL_STOPPED`: a newer one supersedes older pending
+  - Signal group 2 = `SIGNAL_STARTING` (v3), `SIGNAL_PLAYING`, `SIGNAL_RECORDING`, `SIGNAL_STOPPED`: a newer one supersedes older pending
     ones of the group, and also a pending `SIGNAL_ANCHOR`.
   - Signal group 3 = `SIGNAL_INFO` (v2): a newer one supersedes older pending ones of the group only.
 - Remote STOP displacement (RF-11) *(implemented on audit/step2-review, pending owner decision Q-RF-4)*: a
@@ -87,7 +87,7 @@ Escaping applies to Length through CRC. Worst case on the wire is `2 + 134 * 2 =
 
 ## Protocol version
 
-`PROTOCOL_VERSION` (`inc/protocol/constants.hpp`, currently **2**) is reported by each node in `INFO_RESP` as tag
+`PROTOCOL_VERSION` (`inc/protocol/constants.hpp`, currently **3**) is reported by each node in `INFO_RESP` as tag
 `PROTO_VER` (0x08, u8). A node that does not send the tag speaks v1 (the wire format before the version existed).
 The PC reads it from `GET_INFO` per peer and enables each new behaviour only when the peers involved report v2 (a feature
 between two peers is active only when both ends are v2; the base relays). Base v2 + remote v1 and the reverse are valid.
@@ -100,6 +100,10 @@ All v2 items are additive: nothing changes meaning, nothing is removed. v2 addit
 - `FW_UPDATE_STATUS` ACK and retry, and NAK reason `NO_TRANSFER` (0x08)
 - `GET_SONG_LIST` u16 offset
 - `RECORD_SONG` Base to PC and `SIGNAL_RECORDING` handling
+
+v3 additions:
+- `SIGNAL_STARTING` (0x35): the PC accepted a play and is warming the organ up (about 3 s) before `SIGNAL_PLAYING`.
+  The PC sends it only to a v3 remote (or with no remote linked: the base still observes it); a v2 remote would NAK it.
 
 ---
 
@@ -224,6 +228,12 @@ ignored): only the base ends a recording. `SIGNAL_RECORDING` is remembered and r
 | SIGNAL_STOPPED   | 0x32 | *(empty)* — playback ended or was stopped |
 | SIGNAL_ANCHOR    | 0x33 | null-terminated ASCII label, max 127 bytes + `\0` |
 | SIGNAL_INFO      | 0x34 | `[flags u8]` *(protocol v2)* — state flags of the current song/system, see below |
+| SIGNAL_STARTING  | 0x35 | ASCII song code *(protocol v3)* — play accepted, the organ is warming up; `SIGNAL_PLAYING` or `SIGNAL_STOPPED` follows |
+
+**SIGNAL_STARTING** *(protocol v3)* is sent when a play needs the organ switched on first (warm-up, about 3 s), so
+both screens show "Spoustim" at once whichever device started the song. Like every signal it goes to the remote and
+the base observes it in transit (also with no remote connected). It ends with `SIGNAL_PLAYING` (same or another code)
+or `SIGNAL_STOPPED` (stop during the warm-up, failure). The PC resync during the warm-up resends it.
 
 **SIGNAL_ANCHOR** is sent every time playback enters a new section, e.g. `"Predehra"` (prelude),
 `"Sloka 2"`, or `"Sloka 2 +1"` while add-verse repeats are pending. Labels are ASCII so a small OLED
